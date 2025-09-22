@@ -12,10 +12,6 @@ export type Student = {
   reason?: string;
   major?: string;
   university?: string;
-  photo?: string;
-  activities?: string[];
-  awards?: string[];
-  projects?: string[];
 };
 
 type StudentStore = {

@@ -2,8 +2,9 @@ import PortfolioForm from "../components/PortfolioForm";
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-green-50 p-8">
+    <main className="p-4 bg-green-50 min-h-screen">
       <PortfolioForm />
-    </div>
+    </main>
   );
 }
+
