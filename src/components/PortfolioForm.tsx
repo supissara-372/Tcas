@@ -1,115 +1,76 @@
 "use client";
-
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useStudentStore } from "../store/studentStore";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { usePortfolioStore } from "@/store/portfolioStore";
+import { Portfolio } from "@/types/portfolio";
 import { v4 as uuidv4 } from "uuid";
+import { useState } from "react";
 
-// Schema Zod
-const studentSchema = z.object({
+const schema = z.object({
   firstName: z.string().min(1, "กรุณากรอกชื่อ"),
   lastName: z.string().min(1, "กรุณากรอกนามสกุล"),
   address: z.string().min(1, "กรุณากรอกที่อยู่"),
-  phone: z.string().regex(/^\d{10}$/, "เบอร์โทรต้องเป็นตัวเลข 10 หลัก"),
+  phone: z.string().min(10, "เบอร์โทรต้องมีอย่างน้อย 10 หลัก"),
   school: z.string().min(1, "กรุณากรอกโรงเรียน"),
-  gpa: z
-    .string()
-    .refine((val) => !isNaN(Number(val)) && Number(val) >= 0 && Number(val) <= 4, "GPA ต้องเป็นตัวเลข 0-4")
-    .transform((val) => Number(val)), // แปลงเป็น number
+  gpa: z.string().regex(/^\d+(\.\d{1,2})?$/, "รูปแบบ GPA ไม่ถูกต้อง"),
   skills: z.string().optional(),
   reason: z.string().optional(),
   major: z.string().optional(),
   university: z.string().optional(),
 });
 
-// ใช้ Zod infer type
-type StudentFormData = z.infer<typeof studentSchema>;
+type FormData = z.infer<typeof schema>;
 
 export default function PortfolioForm() {
-  const addStudent = useStudentStore((state) => state.addStudent);
-
-  // กำหนด generic type ให้ useForm
-  const { register, handleSubmit, reset, formState } = useForm<StudentFormData>({
-    resolver: zodResolver(studentSchema),
+  const { addPortfolio } = usePortfolioStore();
+  const [image, setImage] = useState<string | undefined>();
+  const { register, handleSubmit, formState: { errors }, reset } = useForm<FormData>({
+    resolver: zodResolver(schema),
   });
 
-  const onSubmit = (data: StudentFormData) => {
-    addStudent({ id: uuidv4(), ...data });
+  const handleImage = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => setImage(reader.result as string);
+    reader.readAsDataURL(file);
+  };
+
+  const onSubmit = (data: FormData) => {
+    const newPortfolio: Portfolio = {
+      id: uuidv4(),
+      ...data,
+      gpa: parseFloat(data.gpa),
+      image,
+    };
+    addPortfolio(newPortfolio);
     reset();
-    alert("เพิ่ม Portfolio เรียบร้อยแล้ว!");
+    setImage(undefined);
+    alert("บันทึกข้อมูลเรียบร้อย!");
   };
 
   return (
-    <form
-      onSubmit={handleSubmit(onSubmit)}
-      className="max-w-2xl mx-auto bg-white p-6 rounded-xl shadow-md space-y-4"
-    >
-      <h2 className="text-2xl font-bold mb-4">เพิ่ม Portfolio นักเรียน</h2>
-
-      <div className="grid grid-cols-2 gap-4">
-        {/* First Name */}
-        <div>
-          <input {...register("firstName")} placeholder="ชื่อ" className="border p-2 rounded w-full" />
-          {formState.errors.firstName && <p className="text-red-500 text-sm">{formState.errors.firstName.message}</p>}
-        </div>
-
-        {/* Last Name */}
-        <div>
-          <input {...register("lastName")} placeholder="นามสกุล" className="border p-2 rounded w-full" />
-          {formState.errors.lastName && <p className="text-red-500 text-sm">{formState.errors.lastName.message}</p>}
-        </div>
-
-        {/* Address */}
-        <div className="col-span-2">
-          <input {...register("address")} placeholder="ที่อยู่" className="border p-2 rounded w-full" />
-          {formState.errors.address && <p className="text-red-500 text-sm">{formState.errors.address.message}</p>}
-        </div>
-
-        {/* Phone */}
-        <div>
-          <input {...register("phone")} placeholder="เบอร์โทร (10 ตัวเลข)" className="border p-2 rounded w-full" />
-          {formState.errors.phone && <p className="text-red-500 text-sm">{formState.errors.phone.message}</p>}
-        </div>
-
-        {/* School */}
-        <div>
-          <input {...register("school")} placeholder="โรงเรียน" className="border p-2 rounded w-full" />
-          {formState.errors.school && <p className="text-red-500 text-sm">{formState.errors.school.message}</p>}
-        </div>
-
-        {/* GPA */}
-        <div>
-          <input {...register("gpa")} placeholder="GPA" className="border p-2 rounded w-full" />
-          {formState.errors.gpa && <p className="text-red-500 text-sm">{formState.errors.gpa.message}</p>}
-        </div>
-
-        {/* Major */}
-        <div>
-          <input {...register("major")} placeholder="สาขาที่เลือก" className="border p-2 rounded w-full" />
-        </div>
-
-        {/* University */}
-        <div>
-          <input {...register("university")} placeholder="มหาวิทยาลัย" className="border p-2 rounded w-full" />
-        </div>
-
-        {/* Skills */}
-        <div className="col-span-2">
-          <input {...register("skills")} placeholder="ความสามารถพิเศษ" className="border p-2 rounded w-full" />
-        </div>
-
-        {/* Reason */}
-        <div className="col-span-2">
-          <input {...register("reason")} placeholder="เหตุผลในการสมัคร" className="border p-2 rounded w-full" />
-        </div>
+    <form onSubmit={handleSubmit(onSubmit)} className="p-6 bg-white shadow-lg rounded-2xl max-w-lg mx-auto space-y-3">
+      <h2 className="text-xl font-bold mb-4">แบบฟอร์ม Portfolio</h2>
+      <input placeholder="ชื่อ" {...register("firstName")} className="border p-2 w-full rounded" />
+      {errors.firstName && <p className="text-red-500">{errors.firstName.message}</p>}
+      <input placeholder="นามสกุล" {...register("lastName")} className="border p-2 w-full rounded" />
+      <input placeholder="ที่อยู่" {...register("address")} className="border p-2 w-full rounded" />
+      <input placeholder="เบอร์โทรศัพท์" {...register("phone")} className="border p-2 w-full rounded" />
+      <input placeholder="โรงเรียน" {...register("school")} className="border p-2 w-full rounded" />
+      <input placeholder="GPA" {...register("gpa")} className="border p-2 w-full rounded" />
+      <textarea placeholder="ความสามารถพิเศษ" {...register("skills")} className="border p-2 w-full rounded" />
+      <textarea placeholder="เหตุผลในการสมัคร" {...register("reason")} className="border p-2 w-full rounded" />
+      <input placeholder="สาขาที่เลือก" {...register("major")} className="border p-2 w-full rounded" />
+      <input placeholder="มหาวิทยาลัย" {...register("university")} className="border p-2 w-full rounded" />
+      <div className="space-y-2">
+        <label className="block font-medium">อัพโหลดรูปนักเรียน</label>
+        <input type="file" accept="image/*" onChange={handleImage} />
+        {image && <img src={image} alt="preview" className="w-32 h-32 object-cover rounded-lg shadow" />}
       </div>
-
-      <button
-        type="submit"
-        className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
-      >
-        เพิ่ม Portfolio
+      <button type="submit" className="bg-green-600 text-white px-4 py-2 rounded w-full">
+        บันทึกข้อมูล
       </button>
     </form>
   );
