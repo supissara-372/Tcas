@@ -6,6 +6,7 @@ import { z } from "zod";
 import { useStudentStore } from "../store/studentStore";
 import { v4 as uuidv4 } from "uuid";
 
+// Schema Zod
 const studentSchema = z.object({
   firstName: z.string().min(1, "กรุณากรอกชื่อ"),
   lastName: z.string().min(1, "กรุณากรอกนามสกุล"),
@@ -14,19 +15,21 @@ const studentSchema = z.object({
   school: z.string().min(1, "กรุณากรอกโรงเรียน"),
   gpa: z
     .string()
-    .refine(val => !isNaN(Number(val)) && Number(val) >= 0 && Number(val) <= 4, "GPA ต้องเป็นตัวเลข 0-4")
-    .transform(val => Number(val)), 
+    .refine((val) => !isNaN(Number(val)) && Number(val) >= 0 && Number(val) <= 4, "GPA ต้องเป็นตัวเลข 0-4")
+    .transform((val) => Number(val)), // แปลงเป็น number
   skills: z.string().optional(),
   reason: z.string().optional(),
   major: z.string().optional(),
   university: z.string().optional(),
 });
 
+// ใช้ Zod infer type
 type StudentFormData = z.infer<typeof studentSchema>;
 
 export default function PortfolioForm() {
   const addStudent = useStudentStore((state) => state.addStudent);
 
+  // กำหนด generic type ให้ useForm
   const { register, handleSubmit, reset, formState } = useForm<StudentFormData>({
     resolver: zodResolver(studentSchema),
   });
@@ -45,54 +48,67 @@ export default function PortfolioForm() {
       <h2 className="text-2xl font-bold mb-4">เพิ่ม Portfolio นักเรียน</h2>
 
       <div className="grid grid-cols-2 gap-4">
+        {/* First Name */}
         <div>
           <input {...register("firstName")} placeholder="ชื่อ" className="border p-2 rounded w-full" />
           {formState.errors.firstName && <p className="text-red-500 text-sm">{formState.errors.firstName.message}</p>}
         </div>
 
+        {/* Last Name */}
         <div>
           <input {...register("lastName")} placeholder="นามสกุล" className="border p-2 rounded w-full" />
           {formState.errors.lastName && <p className="text-red-500 text-sm">{formState.errors.lastName.message}</p>}
         </div>
 
+        {/* Address */}
         <div className="col-span-2">
           <input {...register("address")} placeholder="ที่อยู่" className="border p-2 rounded w-full" />
           {formState.errors.address && <p className="text-red-500 text-sm">{formState.errors.address.message}</p>}
         </div>
 
+        {/* Phone */}
         <div>
           <input {...register("phone")} placeholder="เบอร์โทร (10 ตัวเลข)" className="border p-2 rounded w-full" />
           {formState.errors.phone && <p className="text-red-500 text-sm">{formState.errors.phone.message}</p>}
         </div>
 
+        {/* School */}
         <div>
           <input {...register("school")} placeholder="โรงเรียน" className="border p-2 rounded w-full" />
           {formState.errors.school && <p className="text-red-500 text-sm">{formState.errors.school.message}</p>}
         </div>
 
+        {/* GPA */}
         <div>
           <input {...register("gpa")} placeholder="GPA" className="border p-2 rounded w-full" />
           {formState.errors.gpa && <p className="text-red-500 text-sm">{formState.errors.gpa.message}</p>}
         </div>
 
+        {/* Major */}
         <div>
           <input {...register("major")} placeholder="สาขาที่เลือก" className="border p-2 rounded w-full" />
         </div>
 
+        {/* University */}
         <div>
           <input {...register("university")} placeholder="มหาวิทยาลัย" className="border p-2 rounded w-full" />
         </div>
 
+        {/* Skills */}
         <div className="col-span-2">
           <input {...register("skills")} placeholder="ความสามารถพิเศษ" className="border p-2 rounded w-full" />
         </div>
 
+        {/* Reason */}
         <div className="col-span-2">
           <input {...register("reason")} placeholder="เหตุผลในการสมัคร" className="border p-2 rounded w-full" />
         </div>
       </div>
 
-      <button type="submit" className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+      <button
+        type="submit"
+        className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
+      >
         เพิ่ม Portfolio
       </button>
     </form>
