@@ -6,7 +6,6 @@ import { z } from "zod";
 import { useStudentStore } from "../store/studentStore";
 import { v4 as uuidv4 } from "uuid";
 
-// Schema Zod
 const studentSchema = z.object({
   firstName: z.string().min(1, "กรุณากรอกชื่อ"),
   lastName: z.string().min(1, "กรุณากรอกนามสกุล"),
@@ -15,42 +14,25 @@ const studentSchema = z.object({
   school: z.string().min(1, "กรุณากรอกโรงเรียน"),
   gpa: z
     .string()
-    .refine(
-      (val) => !isNaN(Number(val)) && Number(val) >= 0 && Number(val) <= 4,
-      "GPA ต้องเป็นตัวเลข 0-4"
-    )
-    .transform((val) => Number(val)), // แปลงเป็น number
+    .refine(val => !isNaN(Number(val)) && Number(val) >= 0 && Number(val) <= 4, "GPA ต้องเป็นตัวเลข 0-4")
+    .transform(val => Number(val)), 
   skills: z.string().optional(),
   reason: z.string().optional(),
   major: z.string().optional(),
   university: z.string().optional(),
 });
 
-// Type สำหรับ raw form input
-type StudentFormInput = {
-  firstName: string;
-  lastName: string;
-  address: string;
-  phone: string;
-  school: string;
-  gpa: string;
-  skills?: string;
-  reason?: string;
-  major?: string;
-  university?: string;
-};
+type StudentFormData = z.infer<typeof studentSchema>;
 
 export default function PortfolioForm() {
   const addStudent = useStudentStore((state) => state.addStudent);
 
-  const { register, handleSubmit, reset, formState } = useForm<StudentFormInput>({
+  const { register, handleSubmit, reset, formState } = useForm<StudentFormData>({
     resolver: zodResolver(studentSchema),
   });
 
-  const onSubmit = (data: StudentFormInput) => {
-    // ใช้ Zod แปลง gpa เป็น number และ validate
-    const parsedData = studentSchema.parse(data);
-    addStudent({ id: uuidv4(), ...parsedData });
+  const onSubmit = (data: StudentFormData) => {
+    addStudent({ id: uuidv4(), ...data });
     reset();
     alert("เพิ่ม Portfolio เรียบร้อยแล้ว!");
   };
